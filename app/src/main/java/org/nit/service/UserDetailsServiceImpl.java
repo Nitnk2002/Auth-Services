@@ -42,6 +42,38 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         return new CustomUserDetails (user);
     }
 
+    public UserInfo getProfile(String username) {
+        return userRepository.findByUsername(username);
+    }
+
+    @org.springframework.transaction.annotation.Transactional
+    public UserInfo updateProfile(String username, UserInfoDto profileDto) {
+        UserInfo user = userRepository.findByUsername(username);
+        if(user == null){
+            return null;
+        }
+        if (profileDto.getFirstName() != null) user.setFirstName(profileDto.getFirstName());
+        if (profileDto.getLastName() != null) user.setLastName(profileDto.getLastName());
+        if (profileDto.getEmail() != null) user.setEmail(profileDto.getEmail());
+        if (profileDto.getPhoneNumber() != null) user.setPhoneNumber(profileDto.getPhoneNumber());
+        
+        userRepository.save(user);
+        
+        // Also publish an event if other services need the updated profile info
+        userInfoProducer.sendEventToKafka(userinfoEventPublish(user, user.getUserId()));
+        
+        return user;
+    }
+    
+    private UserInfoEvent userinfoEventPublish(UserInfo userInfo, String userId){
+        return UserInfoEvent.builder ().userId (userId)
+                .firstName (userInfo.getFirstName ())
+                .lastName (userInfo.getLastName ())
+                .email (userInfo.getEmail ())
+                .phoneNumber (userInfo.getPhoneNumber ())
+                .build ();
+    }
+
     public UserInfo checkIfUserAlreadyExist(UserInfoDto userInfoDto){
         return userRepository.findByUsername (userInfoDto.getUsername());
     }

@@ -50,9 +50,10 @@ public class TokenController {
                 .map (RefreshToken::getUserInfo)
                 .map (userInfo -> {
                     String accessToken = jwtService.GenerateToken (userInfo.getUsername ());
+                    RefreshToken rotatedToken = refreshTokenService.createRefreshToken (userInfo.getUsername ());
                     return JwtResponseDTO.builder ()
                             .accessToken (accessToken)
-                            .token (refreshTokenRequestDTO.getToken()).build ();
+                            .token (rotatedToken.getToken ()).build ();
                 })
                 .map (ResponseEntity::ok)
                 .orElseThrow (() ->new RuntimeException ("Refresh Token is not in DB..!!"));
